@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字连线大冒险 🎨</title>
+    <style>
+        /* 全局样式：适配小朋友的视觉和操作 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "幼圆", Microsoft YaHei, sans-serif;
+        }
+        body {
+            background-color: #f9f5e7;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            color: #e67e22;
+            font-size: 36px;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 主界面 - 关卡选择样式 */
+        #menu-screen {
+            display: block;
+        }
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .level-card {
+            background-color: white;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease;
+            border: 3px solid #3498db;
+        }
+        .level-card:hover {
+            transform: scale(1.05);
+        }
+        .level-card h2 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .level-preview {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            border: 2px solid #2ecc71;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .level-desc {
+            margin-top: 10px;
+            color: #666;
+            font-size: 16px;
+        }
+
+        /* 游戏界面样式 */
+        #game-screen {
+            display: none;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto 20px;
+        }
+        .back-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .back-btn:hover {
+            background-color: #2980b9;
+        }
+        #gameCanvas {
+            border: 5px solid #3498db;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            max-width: 100%;
+            height: auto;
+        }
+        #feedback {
+            font-size: 28px;
+            margin-top: 20px;
+            min-height: 40px;
+            color: #2ecc71;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* 通关弹窗样式 */
+        #success-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background-color: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 400px;
+        }
+        .modal-content h2 {
+            color: #e67e22;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+        .modal-content p {
+            font-size: 20px;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+        .modal-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 20px;
+            margin: 0 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .modal-btn:hover {
+            background-color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <h1>数字连线大冒险 🎈</h1>
+
+    <!-- 主界面：关卡选择 -->
+    <div id="menu-screen">
+        <div class="level-grid">
+            <!-- 关卡1：长方形（4个数字） -->
+            <div class="level-card" data-level="square">
+                <h2>关卡1</h2>
+                <div class="level-preview">🟦 长方形<br>4个数字</div>
+                <p class="level-desc">简单的长方形</p>
+            </div>
+            <!-- 关卡2：五角星（5个数字） -->
+            <div class="level-card" data-level="star">
+                <h2>关卡2</h2>
+                <div class="level-preview">⭐ 五角星<br>5个数字</div>
+                <p class="level-desc">闪闪的五角星</p>
+            </div>
+            <!-- 关卡3：小房子（7个数字） -->
+            <div class="level-card" data-level="house">
+                <h2>关卡3</h2>
+                <div class="level-preview">🏠 小房子<br>7个数字</div>
+                <p class="level-desc">温馨的小房子</p>
+            </div>
+            <!-- 关卡4：爱心（10个数字） -->
+            <div class="level-card" data-level="heart">
+                <h2>关卡4</h2>
+                <div class="level-preview">❤️ 爱心<br>10个数字</div>
+                <p class="level-desc">甜甜的爱心</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="game-screen">
+        <div class="game-header">
+            <button class="back-btn" onclick="backToMenu()">🔙 返回选关卡</button>
+            <h2 id="level-title">关卡1：长方形</h2>
+        </div>
+        <canvas id="gameCanvas" width="700" height="500"></canvas>
+        <div id="feedback">准备开始！按数字顺序点击，最后连回1才算完成哦～</div>
+    </div>
+
+    <!-- 通关弹窗 -->
+    <div id="success-modal">
+        <div class="modal-content">
+            <h2>太棒啦！🎉</h2>
+            <p>你成功连出了漂亮的图案～</p>
+            <button class="modal-btn" onclick="playAgain()">再玩一次</button>
+            <button class="modal-btn" onclick="backToMenu()">选新关卡</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let currentLevel = ''; // 当前选中的关卡
+        let currentStep = 0;   // 当前该点第几个数字
+        let lastX = 0;         // 连线起点X
+        let lastY = 0;         // 连线起点Y
+        let levelPoints = [];  // 当前关卡的数字点坐标
+
+        // 定义所有关卡的数字点坐标（核心：可无限扩展）
+        const levels = {
+            // 关卡1：长方形（4个数字）
+            square: {
+                title: "关卡1：长方形",
+                points: [
+                    { x: 150, y: 150, num: 1 },
+                    { x: 450, y: 150, num: 2 },
+                    { x: 450, y: 350, num: 3 },
+                    { x: 150, y: 350, num: 4 },
+                    { x: 150, y: 150, num: 1 } // 闭合图形
+                ],
+                pointColor: '#2ecc71', // 数字点颜色
+                lineColor: '#e67e22'   // 连线颜色
+            },
+            // 关卡2：五角星（5个数字）
+            star: {
+                title: "关卡2：五角星",
+                points: [
+                    { x: 350, y: 100, num: 1 },
+                    { x: 480, y: 280, num: 2 },  // 往外拉开
+                    { x: 200, y: 200, num: 3 },  // 往外拉开
+                    { x: 500, y: 200, num: 4 },  // 往外拉开
+                    { x: 220, y: 280, num: 5 },  // 往外拉开
+                    { x: 350, y: 100, num: 1 }
+                ],
+                pointColor: '#e74c3c',
+                lineColor: '#f1c40f'
+            },
+            // 关卡3：小房子（7个数字）
+            house: {
+                title: "关卡3：小房子",
+                points: [
+                    { x: 350, y: 100, num: 1 },  // 屋顶顶
+                    { x: 180, y: 250, num: 2 },  // 屋顶左
+                    { x: 230, y: 250, num: 3 },  // 墙左
+                    { x: 230, y: 400, num: 4 },  // 墙角左
+                    { x: 470, y: 400, num: 5 },  // 墙角右
+                    { x: 470, y: 250, num: 6 },  // 墙右
+                    { x: 520, y: 250, num: 7 },  // 屋顶右
+                    { x: 350, y: 100, num: 1 }   // 回到1，闭合图案（无数字8）
+                ],
+                pointColor: '#9b59b6',
+                lineColor: '#3498db'
+            },
+            
+// 关卡4：爱心（10个数字）- 完美心形
+heart: {
+    title: "关卡4：爱心",
+    points: [
+   { x: 190, y: 165, num: 1 },   // 左上瓣外侧（大幅左移）
+{ x: 290, y: 120, num: 2 },   // 左上瓣顶部（更上更左）
+{ x: 350, y: 170, num: 3 },   // 上方凹口（中间上凹）
+{ x: 410, y: 120, num: 4 },   // 右上瓣顶部（更上更右）
+{ x: 510, y: 165, num: 5 },   // 右上瓣外侧（大幅右移）
+{ x: 550, y: 240, num: 6 },   // 右侧外扩（大幅右移）
+{ x: 470, y: 330, num: 7 },   // 右下收腰
+{ x: 350, y: 420, num: 8 },   // 底部尖点
+{ x: 230, y: 330, num: 9 },   // 左下收腰
+{ x: 150, y: 240, num: 10 },  // 左侧外扩（大幅左移）
+{ x: 190, y: 165, num: 1 }    // 闭合回到起点
+    ],
+    pointColor: '#e74c3c',    // 爱心数字点用玫红色
+    lineColor: '#ff69b4'      // 连线用浅粉色
+}
+        }; // 修复：补上levels对象的闭合括号
+
+        // 初始化：绑定关卡选择事件
+        document.querySelectorAll('.level-card').forEach(card => {
+            card.addEventListener('click', () => {
+                currentLevel = card.dataset.level;
+                startGame(); // 开始当前关卡
+            });
+        });
+
+        // 开始游戏：切换到游戏界面，绘制当前关卡
+        function startGame() {
+            // 切换界面显示
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            
+            // 设置关卡标题
+            document.getElementById('level-title').textContent = levels[currentLevel].title;
+            
+            // 重置游戏状态
+            currentStep = 0;
+            levelPoints = levels[currentLevel].points;
+            document.getElementById('feedback').textContent = '准备开始！按数字顺序点击，最后连回1才算完成哦～';
+            document.getElementById('feedback').style.color = '#2ecc71';
+            
+            // 清空画布并绘制数字点
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawPoints();
+        }
+
+        // 绘制数字点（带动画效果）
+        function drawPoints() {
+            const currentLevelData = levels[currentLevel];
+            levelPoints.forEach((point, index) => {
+                // 画数字点的圆形背景（加渐变，更美观）
+                const gradient = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, 30);
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(1, currentLevelData.pointColor);
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 35, 0, Math.PI * 2); // 更大的数字点，方便小朋友点击
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // 画数字（加粗，更醒目）
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 28px 幼圆';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(point.num, point.x, point.y);
+            });
+        }
+
+        // 绑定画布点击事件（核心交互）
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            const currentLevelData = levels[currentLevel];
+
+            // 找到当前该点的数字
+            const targetPoint = levelPoints[currentStep];
+            // 计算点击距离（误差范围更大，适配小朋友）
+            const distance = Math.sqrt(
+                Math.pow(clickX - targetPoint.x, 2) + 
+                Math.pow(clickY - targetPoint.y, 2)
+            );
+
+            if (distance < 50) { // 误差范围50px
+                // 绘制连线
+                ctx.strokeStyle = currentLevelData.lineColor;
+                ctx.lineWidth = 10; // 更粗的连线，视觉效果更好
+                ctx.lineCap = 'round'; // 连线端点圆润
+                ctx.beginPath();
+                
+                if (currentStep === 0) {
+                    lastX = targetPoint.x;
+                    lastY = targetPoint.y;
+                } else {
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(targetPoint.x, targetPoint.y);
+                    ctx.stroke();
+                    lastX = targetPoint.x;
+                    lastY = targetPoint.y;
+                }
+
+                // 提示正确
+                const nextNum = levelPoints[currentStep+1]?.num;
+                if (nextNum === 1) {
+                    document.getElementById('feedback').textContent = `👍 对啦！最后一步连回数字1就完成啦～`;
+                } else {
+                    document.getElementById('feedback').textContent = `👍 对啦！接下来点${nextNum || '完成啦～'}`;
+                }
+                document.getElementById('feedback').style.color = currentLevelData.pointColor;
+
+                // 下一步
+                currentStep++;
+                
+                // 【核心修正】通关判定：只有点完最后一个点且是1才通关
+                if (currentStep - 1 === levelPoints.length - 1) {
+                    const lastClickedPoint = levelPoints[currentStep - 1];
+                    if (lastClickedPoint.num === 1) {
+                        setTimeout(() => {
+                            document.getElementById('success-modal').style.display = 'flex';
+                        }, 500);
+                    } else {
+                        document.getElementById('feedback').textContent = `👍 对啦！最后一步连回数字1就完成啦～`;
+                        document.getElementById('feedback').style.color = levels[currentLevel].pointColor;
+                    }
+                }
+            } else {
+                // 提示错误
+                document.getElementById('feedback').textContent = `❌ 点错啦～请点击数字${targetPoint.num}`;
+                document.getElementById('feedback').style.color = '#e74c3c';
+            }
+        });
+
+        // 返回主界面
+        function backToMenu() {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('success-modal').style.display = 'none';
+            document.getElementById('menu-screen').style.display = 'block';
+        }
+
+        // 重新玩当前关卡
+        function playAgain() {
+            document.getElementById('success-modal').style.display = 'none';
+            startGame();
+        }
+
+        // 适配触屏设备
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const clickEvent = new MouseEvent('click', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(clickEvent);
+        });
+    </script>
+</body>
+</html>
